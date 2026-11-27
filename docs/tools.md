@@ -148,7 +148,9 @@ The text of PDF, DOCX and text attachments, images as images, metadata for anyth
 Returns the original attachment bytes as `content_base64`, together with its safe filename, MIME
 type and byte size. Decode `content_base64` to save the file. Attachments are limited to 5 MB; use
 `get_attachment` to inspect larger files' metadata or extract supported text. Treat downloaded
-content as untrusted.
+content as untrusted. Known executable and active-content extensions and PE/ELF executable
+signatures are blocked. This filter is not a malware scanner and cannot identify every malicious
+file; use antivirus scanning on the client before opening untrusted downloads.
 
 > "Summarise the PDF attached to the last email from the accountant."
 
