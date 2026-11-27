@@ -1,3 +1,6 @@
+Failed to create stream fd: Operation not permitted
+Failed to create stream fd: Operation not permitted
+Failed to create stream fd: Operation not permitted
 # Tools
 
 Every tool acts as one mailbox of the connection. With more than one connected, give its address
@@ -25,6 +28,7 @@ saved with `save_draft`, and you send them from your mail app.
 | [search_messages](#search_messages) | both | |
 | [read_message](#read_message) | both | |
 | [get_attachment](#get_attachment) | both | |
+| [download_attachment](#download_attachment) | both | |
 | [find_replies](#find_replies) | both | |
 | [get_thread](#get_thread) | both | |
 | [mark_messages](#mark_messages) | both | flags |
@@ -138,6 +142,13 @@ One message: headers, the text body (HTML is converted to text), and attachments
 
 The text of PDF, DOCX and text attachments, images as images, metadata for anything else (up to
 5 MB and 50,000 characters).
+
+### download_attachment
+
+Returns the original attachment bytes as `content_base64`, together with its safe filename, MIME
+type and byte size. Decode `content_base64` to save the file. Attachments are limited to 5 MB; use
+`get_attachment` to inspect larger files' metadata or extract supported text. Treat downloaded
+content as untrusted.
 
 > "Summarise the PDF attached to the last email from the accountant."
 
