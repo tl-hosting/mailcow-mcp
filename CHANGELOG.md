@@ -1,3 +1,6 @@
+Failed to create stream fd: Operation not permitted
+Failed to create stream fd: Operation not permitted
+Failed to create stream fd: Operation not permitted
 # Changelog
 
 All notable changes are documented here. The format follows
@@ -10,6 +13,7 @@ versions and are described in `docs/upgrading.md`.
 ### Added
 
 - MCP tools to list, add and remove custom IMAP message keywords.
+- `download_attachment` returns original attachment bytes as base64 for saving by the MCP client.
 
 ## [0.2.0] - 2026-10-02
 
