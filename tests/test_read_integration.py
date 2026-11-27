@@ -231,6 +231,19 @@ def test_get_attachment_kinds(alice: McpSession, mailserver: MailServer) -> None
     blob = get("blob.bin")["structuredContent"]
     assert blob["mime_type"] == "application/octet-stream"
     assert "text" not in blob
+    downloaded = alice.request(
+        "tools/call",
+        {
+            "name": "download_attachment",
+            "arguments": {"folder": "INBOX", "uid": uid, "part_id": parts["blob.bin"]},
+        },
+    )
+    assert not downloaded.get("isError"), downloaded
+    download = downloaded["structuredContent"]
+    assert download["filename"] == "blob.bin"
+    assert download["mime_type"] == "application/octet-stream"
+    assert download["size"] == len(b"\x00\x01binary")
+    assert base64.b64decode(download["content_base64"]) == b"\x00\x01binary"
     with pytest.raises(ToolFailed, match="has no part"):
         alice.call("get_attachment", folder="INBOX", uid=uid, part_id="9")
 
