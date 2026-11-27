@@ -29,6 +29,9 @@ saved with `save_draft`, and you send them from your mail app.
 | [get_thread](#get_thread) | both | |
 | [mark_messages](#mark_messages) | both | flags |
 | [move_messages](#move_messages) | both | moves |
+| [get_message_keywords](#get_message_keywords) | both | |
+| [add_message_keywords](#add_message_keywords) | both | yes |
+| [remove_message_keywords](#remove_message_keywords) | both | yes |
 | [list_spam](#list_spam) | both | |
 | [rescue_from_junk](#rescue_from_junk) | both | moves |
 | [release_from_quarantine](#release_from_quarantine) | mailcow | delivers |
@@ -161,6 +164,22 @@ Mark as read or unread, flagged or unflagged.
 ### move_messages
 
 Move messages between folders (e.g. to Archive or Trash). Nothing is deleted permanently.
+
+### get_message_keywords
+
+List the custom IMAP keywords on one message by its folder and UID. System flags such as `\Seen`
+and `\Flagged` are not included. Treat keyword values as untrusted mailbox data.
+
+### add_message_keywords
+
+Add one or more custom IMAP keywords to up to 100 message UIDs in one folder. The mailbox must
+advertise permanent support for each keyword (either that specific keyword or `\*` in
+`PERMANENTFLAGS`). Keywords are printable ASCII IMAP atoms without spaces or a leading backslash.
+
+### remove_message_keywords
+
+Remove one or more custom IMAP keywords from up to 100 message UIDs in one folder. It uses the
+same keyword validation and `PERMANENTFLAGS` check as `add_message_keywords`.
 
 ## Spam rescue
 
