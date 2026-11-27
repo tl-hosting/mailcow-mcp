@@ -1,3 +1,6 @@
+Failed to create stream fd: Operation not permitted
+Failed to create stream fd: Operation not permitted
+Failed to create stream fd: Operation not permitted
 """A real Dovecot + Postfix server in Docker, for integration tests.
 
 Tests that use the ``mailserver`` fixture are marked ``integration``; they're
@@ -41,6 +44,7 @@ ALICE_ALIAS = "sales@example.test"
 @dataclass(frozen=True)
 class MailServer:
     container: str
+    host: str
     imaps_port: int
     imap_port: int
     submission_port: int
@@ -51,10 +55,10 @@ class MailServer:
     def env(self, **overrides: str) -> dict[str, str]:
         """App settings (generic mode) pointing at this server."""
         env = {
-            "IMAP_HOST": "127.0.0.1",
+            "IMAP_HOST": self.host,
             "IMAP_PORT": str(self.imaps_port),
             "IMAP_SECURITY": "ssl",
-            "SMTP_HOST": "127.0.0.1",
+            "SMTP_HOST": self.host,
             "SMTP_PORT": str(self.submission_port),
             "SMTP_SECURITY": "starttls",
             "TLS_SERVER_NAME": SERVER_NAME,
@@ -67,7 +71,7 @@ class MailServer:
         """A plain imaplib connection for checking results independently."""
         context = ssl.create_default_context(cafile=str(self.ca_file))
         context.check_hostname = False
-        conn = imaplib.IMAP4_SSL("127.0.0.1", self.imaps_port, ssl_context=context)
+        conn = imaplib.IMAP4_SSL(self.host, self.imaps_port, ssl_context=context)
         conn.login(*user)
         return conn
 
@@ -162,14 +166,14 @@ def make_certificates(directory: Path) -> Path:
     return directory / "ca.crt"
 
 
-def _smtp_ready(port: int, ca_file: Path, *, implicit_tls: bool) -> None:
+def _smtp_ready(host: str, port: int, ca_file: Path, *, implicit_tls: bool) -> None:
     context = ssl.create_default_context(cafile=str(ca_file))
     context.check_hostname = False
     if implicit_tls:
-        with smtplib.SMTP_SSL("127.0.0.1", port, timeout=5, context=context) as smtp:
+        with smtplib.SMTP_SSL(host, port, timeout=5, context=context) as smtp:
             smtp.noop()
     else:
-        with smtplib.SMTP("127.0.0.1", port, timeout=5) as smtp:
+        with smtplib.SMTP(host, port, timeout=5) as smtp:
             smtp.starttls(context=context)
             smtp.noop()
 
@@ -195,25 +199,40 @@ def mailserver(tmp_path_factory: pytest.TempPathFactory) -> Iterator[MailServer]
         pytest.skip("Docker is not available")
     certs = tmp_path_factory.mktemp("certs")
     ca_file = make_certificates(certs)
+    network = os.environ.get("MAILCOW_MCP_TEST_DOCKER_NETWORK")
+    host = "mailcow-mcp-test" if network else "127.0.0.1"
     subprocess.run(
         ["docker", "build", "-q", "-t", IMAGE, str(CONTEXT_DIR)], check=True, capture_output=True
     )
     name = f"mailcow-mcp-test-{uuid.uuid4().hex[:8]}"
-    ports = [
-        "-p",
-        "127.0.0.1::143",
-        "-p",
-        "127.0.0.1::993",
-        "-p",
-        "127.0.0.1::587",
-        "-p",
-        "127.0.0.1::465",
-    ]
+    create = ["docker", "create", "--rm", "--name", name]
+    if network:
+        # A shared network lets tests run inside a container with the Docker
+        # socket mounted; published host-loopback ports are not reachable there.
+        create.extend(["--network", network, "--network-alias", host])
+        ports: dict[str, int] | None = {
+            "imap_port": 143,
+            "imaps_port": 993,
+            "submission_port": 587,
+            "submissions_port": 465,
+        }
+    else:
+        create.extend(
+            [
+                "-p",
+                "127.0.0.1::143",
+                "-p",
+                "127.0.0.1::993",
+                "-p",
+                "127.0.0.1::587",
+                "-p",
+                "127.0.0.1::465",
+            ]
+        )
+        ports = None
     # Copied in rather than bind-mounted: Docker VMs (Colima, Docker Desktop)
     # don't share temporary directories.
-    subprocess.run(
-        ["docker", "create", "--rm", "--name", name, *ports, IMAGE], check=True, capture_output=True
-    )
+    subprocess.run([*create, IMAGE], check=True, capture_output=True)
     try:
         subprocess.run(
             ["docker", "cp", f"{certs}/.", f"{name}:/certs"], check=True, capture_output=True
@@ -221,10 +240,11 @@ def mailserver(tmp_path_factory: pytest.TempPathFactory) -> Iterator[MailServer]
         subprocess.run(["docker", "start", name], check=True, capture_output=True)
         server = MailServer(
             container=name,
-            imaps_port=_port(name, 993),
-            imap_port=_port(name, 143),
-            submission_port=_port(name, 587),
-            submissions_port=_port(name, 465),
+            host=host,
+            imaps_port=ports["imaps_port"] if ports else _port(name, 993),
+            imap_port=ports["imap_port"] if ports else _port(name, 143),
+            submission_port=ports["submission_port"] if ports else _port(name, 587),
+            submissions_port=ports["submissions_port"] if ports else _port(name, 465),
             ca_file=ca_file,
         )
         deadline = time.monotonic() + 60
@@ -232,8 +252,8 @@ def mailserver(tmp_path_factory: pytest.TempPathFactory) -> Iterator[MailServer]
             try:
                 server.imap().logout()
                 # Postfix starts after Dovecot: wait for submission too.
-                _smtp_ready(server.submission_port, ca_file, implicit_tls=False)
-                _smtp_ready(server.submissions_port, ca_file, implicit_tls=True)
+                _smtp_ready(server.host, server.submission_port, ca_file, implicit_tls=False)
+                _smtp_ready(server.host, server.submissions_port, ca_file, implicit_tls=True)
                 break
             except (OSError, imaplib.IMAP4.error, smtplib.SMTPException):
                 if time.monotonic() > deadline:
