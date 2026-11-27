@@ -1,3 +1,6 @@
+Failed to create stream fd: Operation not permitted
+Failed to create stream fd: Operation not permitted
+Failed to create stream fd: Operation not permitted
 """MIME helpers shared by sending and reading: part numbering, sniffing, filenames."""
 
 from __future__ import annotations
@@ -42,6 +45,42 @@ BLOCKED_EXTENSIONS = frozenset(
         "cpl",
         "reg",
         "dll",
+    ]
+)
+BLOCKED_DOWNLOAD_EXTENSIONS = BLOCKED_EXTENSIONS | frozenset(
+    [
+        "sh",
+        "bash",
+        "zsh",
+        "fish",
+        "run",
+        "app",
+        "dmg",
+        "pkg",
+        "deb",
+        "rpm",
+        "apk",
+        "ipa",
+        "iso",
+        "img",
+        "vhd",
+        "vhdx",
+        "docm",
+        "dotm",
+        "xlsm",
+        "xltm",
+        "xlam",
+        "pptm",
+        "potm",
+        "ppam",
+        "ppsm",
+        "sldm",
+        "html",
+        "htm",
+        "xhtml",
+        "svg",
+        "mht",
+        "mhtml",
     ]
 )
 
@@ -113,6 +152,17 @@ def check_attachment(filename: str | None, data: bytes, declared: str | None) ->
     if sniffed in _RECOGNISED and mime not in (sniffed, "application/octet-stream"):
         raise InvalidInput(f"{name} is declared as {mime}, but its content is {sniffed}.")
     return name, mime
+
+
+def check_download_attachment(filename: str | None, data: bytes) -> str:
+    """Reject known executable and active-content attachment types before download."""
+    name = safe_filename(filename)
+    ext = extension(name)
+    if ext in BLOCKED_DOWNLOAD_EXTENSIONS:
+        raise InvalidInput(f"Attachments of type .{ext} can't be downloaded.")
+    if sniff(data) in _EXECUTABLE:
+        raise InvalidInput(f"{name} contains an executable program and can't be downloaded.")
+    return name
 
 
 def parse_message(raw: bytes) -> EmailMessage:
