@@ -97,6 +97,7 @@ class ImapSession:
         self._folder_names = folder_names
         self._folders: list[Folder] | None = None
         self._selected: tuple[str, bool] | None = None
+        self._selection_response: dict[bytes, Any] = {}
 
     def __enter__(self) -> ImapSession:
         return self
@@ -167,9 +168,10 @@ class ImapSession:
 
     def select(self, folder: str, *, readonly: bool = True) -> dict[bytes, Any]:
         if self._selected == (folder, readonly):
-            return {}
+            return self._selection_response
         result: dict[bytes, Any] = self.client.select_folder(folder, readonly=readonly)
         self._selected = (folder, readonly)
+        self._selection_response = result
         return result
 
     def status(self, folder: str) -> tuple[int, int]:
@@ -224,6 +226,46 @@ class ImapSession:
             self.client.add_flags(list(uids), add, silent=True)
         if remove:
             self.client.remove_flags(list(uids), remove, silent=True)
+
+    def keywords(self, folder: str, uid: int) -> list[str]:
+        """Return the custom flags on one message (system flags are not keywords)."""
+        self.select(folder)
+        data = self.client.fetch([uid], [b"UID", b"FLAGS"])
+        if uid not in data:
+            raise NotFound(f"No message with UID {uid} in {folder}.")
+        flags = data[uid].get(b"FLAGS", ())
+        return sorted(
+            (flag.decode("utf-8", errors="replace") for flag in flags if not flag.startswith(b"\\")),
+            key=str.casefold,
+        )
+
+    def change_keywords(
+        self, folder: str, uids: Sequence[int], keywords: Sequence[str], *, add: bool
+    ) -> tuple[list[int], list[int]]:
+        """Add or remove permanent IMAP keywords; return updated and missing UIDs."""
+        selected = self.select(folder, readonly=False)
+        permanent = {flag.upper() for flag in selected.get(b"PERMANENTFLAGS", ())}
+        flags = [keyword.encode("ascii") for keyword in keywords]
+        unsupported = [
+            keyword
+            for keyword, flag in zip(keywords, flags, strict=True)
+            if b"\\*" not in permanent and flag.upper() not in permanent
+        ]
+        if unsupported:
+            names = ", ".join(repr(keyword) for keyword in unsupported)
+            raise MailError(
+                f"This folder doesn't advertise permanent support for these keywords: {names}. "
+                "Nothing was changed."
+            )
+        fetched = self.client.fetch(list(uids), [b"UID"]) if uids else {}
+        present = sorted(set(uids) & set(fetched))
+        missing = sorted(set(uids) - set(present))
+        if present:
+            if add:
+                self.client.add_flags(present, flags, silent=True)
+            else:
+                self.client.remove_flags(present, flags, silent=True)
+        return present, missing
 
     def move(self, folder: str, uids: Sequence[int], destination: str) -> None:
         """Move messages (MOVE, or COPY + expunge of exactly those UIDs)."""
