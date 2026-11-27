@@ -14,6 +14,8 @@ versions and are described in `docs/upgrading.md`.
 
 - MCP tools to list, add and remove custom IMAP message keywords.
 - `download_attachment` returns original attachment bytes as base64 for saving by the MCP client.
+- Downloads block known executable/active-content file types and PE/ELF signatures; no antivirus
+  scan is provided.
 
 ## [0.2.0] - 2026-10-02
 
