@@ -235,7 +235,11 @@ class ImapSession:
             raise NotFound(f"No message with UID {uid} in {folder}.")
         flags = data[uid].get(b"FLAGS", ())
         return sorted(
-            (flag.decode("utf-8", errors="replace") for flag in flags if not flag.startswith(b"\\")),
+            (
+                flag.decode("utf-8", errors="replace")
+                for flag in flags
+                if not flag.startswith(b"\\")
+            ),
             key=str.casefold,
         )
 
