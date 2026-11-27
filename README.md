@@ -39,7 +39,8 @@ quarantine, delivery status and contacts.
 
 Tools: `list_mailboxes`, `add_mailbox`, `remove_mailbox`, `send_email`, `save_draft`, `send_draft`, `delete_draft`, `list_folders`,
 `list_messages`, `search_messages`, `read_message`, `get_attachment`, `find_replies`,
-`get_thread`, `mark_messages`, `move_messages`, `list_spam`, `rescue_from_junk`,
+`get_thread`, `mark_messages`, `move_messages`, `get_message_keywords`, `add_message_keywords`,
+`remove_message_keywords`, `list_spam`, `rescue_from_junk`,
 `release_from_quarantine`, `delete_from_quarantine`, `delivery_status`, `my_addresses`,
 `find_contacts`. See [docs/tools.md](docs/tools.md).
 
