@@ -55,9 +55,7 @@ def _validated_keywords(values: list[str]) -> list[str]:
     for value in values:
         if (
             not value.isascii()
-            or any(
-                ord(char) <= 32 or ord(char) >= 127 or char in forbidden for char in value
-            )
+            or any(ord(char) <= 32 or ord(char) >= 127 or char in forbidden for char in value)
             or value.startswith("\\")
         ):
             raise InvalidInput(
@@ -107,9 +105,7 @@ def register(mcp: MCPServer[Any], services: Services) -> None:
 
         def work(session: ImapSession) -> KeywordChange:
             name = session.resolve(folder)
-            updated, not_found = session.change_keywords(
-                name, uids, valid_keywords, add=add
-            )
+            updated, not_found = session.change_keywords(name, uids, valid_keywords, add=add)
             return KeywordChange(
                 folder=name,
                 keywords=valid_keywords,
