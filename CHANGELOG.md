@@ -7,6 +7,10 @@ versions and are described in `docs/upgrading.md`.
 
 ## [Unreleased]
 
+### Added
+
+- MCP tools to list, add and remove custom IMAP message keywords.
+
 ## [0.2.0] - 2026-10-02
 
 ### Added
