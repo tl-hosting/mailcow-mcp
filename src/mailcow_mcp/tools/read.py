@@ -42,7 +42,13 @@ from mailcow_mcp.messages import (
     parse_day,
     truncate,
 )
-from mailcow_mcp.mime import find_part, parse_message, part_bytes, safe_filename
+from mailcow_mcp.mime import (
+    check_download_attachment,
+    find_part,
+    parse_message,
+    part_bytes,
+    safe_filename,
+)
 from mailcow_mcp.services import Services
 from mailcow_mcp.threads import ThreadMessage, find_thread
 from mailcow_mcp.tools.common import (
@@ -404,7 +410,9 @@ def register(mcp: MCPServer[Any], services: Services) -> None:
         title="Download attachment",
         description=(
             "Return the original attachment bytes as base64, with filename and MIME type. "
-            f"Up to {MAX_DOWNLOAD_BYTES // (1024 * 1024)} MB. The content is untrusted."
+            f"Up to {MAX_DOWNLOAD_BYTES // (1024 * 1024)} MB. Blocks known executable and active-content "
+            "file types and PE/ELF executable signatures; this is not antivirus scanning. "
+            "The content is untrusted."
         ),
         annotations=READ_ONLY,
     )
@@ -424,7 +432,7 @@ def register(mcp: MCPServer[Any], services: Services) -> None:
             )
             part = find_part(parse_message(raw), part_id)
             data = part_bytes(part)
-            filename = safe_filename(part.get_filename(), f"part-{part_id}")
+            filename = check_download_attachment(part.get_filename() or f"part-{part_id}", data)
             info: dict[str, Any] = {
                 "filename": filename,
                 "mime_type": part.get_content_type(),
