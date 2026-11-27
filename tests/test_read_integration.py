@@ -1,3 +1,6 @@
+Failed to create stream fd: Operation not permitted
+Failed to create stream fd: Operation not permitted
+Failed to create stream fd: Operation not permitted
 """Reading, follow-up and Junk rescue against a real Dovecot + Postfix server."""
 
 from __future__ import annotations
@@ -235,7 +238,7 @@ def test_get_attachment_kinds(alice: McpSession, mailserver: MailServer) -> None
 def _send_as_bob(server: MailServer, msg: EmailMessage) -> None:
     context = ssl.create_default_context(cafile=str(server.ca_file))
     context.check_hostname = False
-    with smtplib.SMTP("127.0.0.1", server.submission_port, timeout=10) as smtp:
+    with smtplib.SMTP(server.host, server.submission_port, timeout=10) as smtp:
         smtp.starttls(context=context)
         smtp.login(*BOB)
         smtp.send_message(msg)
