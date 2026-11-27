@@ -198,6 +198,12 @@ def test_get_attachment_kinds(alice: McpSession, mailserver: MailServer) -> None
     msg.add_attachment(
         b"\x00\x01binary", maintype="application", subtype="octet-stream", filename="blob.bin"
     )
+    msg.add_attachment(
+        b"MZ\x00\x01program", maintype="application", subtype="octet-stream", filename="bad.exe"
+    )
+    msg.add_attachment(
+        b"MZ\x00\x01program", maintype="application", subtype="octet-stream", filename="notes.txt"
+    )
     uid = imap_append(mailserver, "INBOX", msg)
     parts = {
         a["filename"]: a["part_id"]
@@ -244,6 +250,9 @@ def test_get_attachment_kinds(alice: McpSession, mailserver: MailServer) -> None
     assert download["mime_type"] == "application/octet-stream"
     assert download["size"] == len(b"\x00\x01binary")
     assert base64.b64decode(download["content_base64"]) == b"\x00\x01binary"
+    for name in ("bad.exe", "notes.txt"):
+        with pytest.raises(ToolFailed, match="can't be downloaded"):
+            alice.call("download_attachment", folder="INBOX", uid=uid, part_id=parts[name])
     with pytest.raises(ToolFailed, match="has no part"):
         alice.call("get_attachment", folder="INBOX", uid=uid, part_id="9")
 
