@@ -29,6 +29,7 @@ saved with `save_draft`, and you send them from your mail app.
 | [read_message](#read_message) | both | |
 | [get_attachment](#get_attachment) | both | |
 | [download_attachment](#download_attachment) | both | |
+| [download_attachment_file](#download_attachment_file) | both | |
 | [find_replies](#find_replies) | both | |
 | [get_thread](#get_thread) | both | |
 | [mark_messages](#mark_messages) | both | flags |
@@ -151,6 +152,15 @@ type and byte size. Decode `content_base64` to save the file. Attachments are li
 content as untrusted. Known executable and active-content extensions and PE/ELF executable
 signatures are blocked. This filter is not a malware scanner and cannot identify every malicious
 file; use antivirus scanning on the client before opening untrusted downloads.
+
+### download_attachment_file
+
+Returns the original attachment as an embedded binary MCP resource, with the same filename, MIME
+type, 5 MB limit and executable-content checks as `download_attachment`. Its structured metadata
+contains no `content_base64`; the bytes are carried in the MCP resource block. Clients that support
+file resources can save or pass the attachment to another tool without placing the encoded bytes in
+text. Whether a client can pass the returned resource directly to another MCP tool depends on that
+client's integration.
 
 > "Summarise the PDF attached to the last email from the accountant."
 

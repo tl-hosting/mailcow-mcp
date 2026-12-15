@@ -1,6 +1,3 @@
-Failed to create stream fd: Operation not permitted
-Failed to create stream fd: Operation not permitted
-Failed to create stream fd: Operation not permitted
 # Changelog
 
 All notable changes are documented here. The format follows
@@ -16,6 +13,7 @@ versions and are described in `docs/upgrading.md`.
 - `download_attachment` returns original attachment bytes as base64 for saving by the MCP client.
 - Downloads block known executable/active-content file types and PE/ELF signatures; no antivirus
   scan is provided.
+- `download_attachment_file` returns original attachments as a binary MCP resource for clients that can pass files between tools; it keeps the 5 MB limit and executable-content checks.
 
 ## [0.2.0] - 2026-10-02
 

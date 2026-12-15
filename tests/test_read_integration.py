@@ -1,6 +1,3 @@
-Failed to create stream fd: Operation not permitted
-Failed to create stream fd: Operation not permitted
-Failed to create stream fd: Operation not permitted
 """Reading, follow-up and Junk rescue against a real Dovecot + Postfix server."""
 
 from __future__ import annotations
@@ -250,9 +247,30 @@ def test_get_attachment_kinds(alice: McpSession, mailserver: MailServer) -> None
     assert download["mime_type"] == "application/octet-stream"
     assert download["size"] == len(b"\x00\x01binary")
     assert base64.b64decode(download["content_base64"]) == b"\x00\x01binary"
+    file_download = alice.request(
+        "tools/call",
+        {
+            "name": "download_attachment_file",
+            "arguments": {"folder": "INBOX", "uid": uid, "part_id": parts["blob.bin"]},
+        },
+    )
+    assert not file_download.get("isError"), file_download
+    file_info = file_download["structuredContent"]
+    assert file_info == {
+        "filename": "blob.bin",
+        "mime_type": "application/octet-stream",
+        "size": len(b"\x00\x01binary"),
+        "part_id": parts["blob.bin"],
+        "mailbox": ALICE[0],
+    }
+    resource = next(block["resource"] for block in file_download["content"] if block["type"] == "resource")
+    assert resource["mimeType"] == "application/octet-stream"
+    assert base64.b64decode(resource["blob"]) == b"\x00\x01binary"
     for name in ("bad.exe", "notes.txt"):
         with pytest.raises(ToolFailed, match="can't be downloaded"):
             alice.call("download_attachment", folder="INBOX", uid=uid, part_id=parts[name])
+        with pytest.raises(ToolFailed, match="can't be downloaded"):
+            alice.call("download_attachment_file", folder="INBOX", uid=uid, part_id=parts[name])
     with pytest.raises(ToolFailed, match="has no part"):
         alice.call("get_attachment", folder="INBOX", uid=uid, part_id="9")
 

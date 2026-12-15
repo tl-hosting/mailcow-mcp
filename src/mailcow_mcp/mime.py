@@ -1,6 +1,3 @@
-Failed to create stream fd: Operation not permitted
-Failed to create stream fd: Operation not permitted
-Failed to create stream fd: Operation not permitted
 """MIME helpers shared by sending and reading: part numbering, sniffing, filenames."""
 
 from __future__ import annotations

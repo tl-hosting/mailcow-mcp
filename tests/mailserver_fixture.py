@@ -1,6 +1,3 @@
-Failed to create stream fd: Operation not permitted
-Failed to create stream fd: Operation not permitted
-Failed to create stream fd: Operation not permitted
 """A real Dovecot + Postfix server in Docker, for integration tests.
 
 Tests that use the ``mailserver`` fixture are marked ``integration``; they're
